@@ -1,5 +1,6 @@
 package br.com.servicehub.api.security;
 
+import br.com.servicehub.api.web.ApiPrefixAliasFilter;
 import br.com.servicehub.api.exception.Problems;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
@@ -30,6 +31,6 @@ public class RestAuthenticationEntryPoint implements AuthenticationEntryPoint {
         response.setCharacterEncoding("UTF-8");
         response.setHeader("WWW-Authenticate", "Bearer");
         objectMapper.writeValue(response.getOutputStream(), Problems.of(HttpStatus.UNAUTHORIZED, "unauthorized",
-                "Não autenticado", "Token ausente, inválido ou expirado.", request.getRequestURI()));
+                "Não autenticado", "Token ausente, inválido ou expirado.", ApiPrefixAliasFilter.originalUri(request)));
     }
 }

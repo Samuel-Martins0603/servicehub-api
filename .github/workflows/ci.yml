@@ -14,16 +14,42 @@ jobs:
           distribution: temurin
           java-version: "17"
           cache: maven
-          cache-dependency-path: servicehub-api/pom.xml
       # Testcontainers usa o Docker do runner; os testes definem o proprio JWT_SECRET.
       - name: Build e testes
-        working-directory: servicehub-api
         run: |
           set +e
-          mvn -B verify 2>&1 | tee ../mvn.log
+          mvn -B verify 2>&1 | tee mvn.log
           rc=${PIPESTATUS[0]}
           if [ $rc -ne 0 ]; then
-            msg=$((grep -E "ERROR|FAIL|Caused by" ../mvn.log | head -25; cat target/surefire-reports/*.txt 2>/dev/null | grep -A12 -E "FAILURE|ERROR!" | head -60) | cut -c1-300 | sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g')
+            msg=$((grep -E "ERROR|FAIL|Caused by" mvn.log | head -25; cat target/surefire-reports/*.txt 2>/dev/null | grep -A12 -E "FAILURE|ERROR!" | head -60) | cut -c1-300 | sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g')
             echo "::error title=Resumo do erro do Maven::$msg"
           fi
           exit $rc
+
+  # Sobe o docker compose exatamente como o professor vai subir (sem .env) e roda o ciclo de 15 passos.
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: docker compose up (sem .env)
+        run: docker compose up -d --build
+      - name: Aguarda a API
+        run: |
+          for i in $(seq 1 60); do
+            curl -fs http://localhost:8090/api/v1/info && exit 0
+            sleep 3
+          done
+          echo "::error title=API nao subiu::$(docker compose logs api | tail -40 | sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g')"
+          exit 1
+      - name: Ciclo completo (15 passos) em /api/v1
+        run: |
+          set +e
+          BASE=http://localhost:8090/api/v1 ./scripts/smoke.sh 2>&1 | tee smoke.log
+          rc=${PIPESTATUS[0]}
+          [ $rc -ne 0 ] && echo "::error title=Resumo do ciclo::$(sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g' smoke.log)"
+          exit $rc
+      - name: Ciclo completo em /ServiceHub/v1
+        run: BASE=http://localhost:8090/ServiceHub/v1 ./scripts/smoke.sh
+      - name: Logs da API
+        if: always()
+        run: docker compose logs api | tail -60

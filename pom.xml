@@ -21,6 +21,8 @@
         <java.version>17</java.version>
         <springdoc.version>2.6.0</springdoc.version>
         <jjwt.version>0.12.6</jjwt.version>
+        <!-- versao nova: a antiga nao conversa com o Docker recente (erro "client version 1.32 is too old") -->
+        <testcontainers.version>1.20.4</testcontainers.version>
     </properties>
 
     <dependencies>

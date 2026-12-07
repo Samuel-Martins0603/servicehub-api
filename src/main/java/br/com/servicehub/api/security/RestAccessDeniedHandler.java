@@ -1,5 +1,6 @@
 package br.com.servicehub.api.security;
 
+import br.com.servicehub.api.web.ApiPrefixAliasFilter;
 import br.com.servicehub.api.exception.Problems;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
@@ -29,6 +30,6 @@ public class RestAccessDeniedHandler implements AccessDeniedHandler {
         response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
         response.setCharacterEncoding("UTF-8");
         objectMapper.writeValue(response.getOutputStream(), Problems.of(HttpStatus.FORBIDDEN, "forbidden",
-                "Acesso negado", "Você não tem permissão para acessar este recurso.", request.getRequestURI()));
+                "Acesso negado", "Você não tem permissão para acessar este recurso.", ApiPrefixAliasFilter.originalUri(request)));
     }
 }
