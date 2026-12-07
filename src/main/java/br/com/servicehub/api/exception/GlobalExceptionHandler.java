@@ -1,5 +1,6 @@
 package br.com.servicehub.api.exception;
 
+import br.com.servicehub.api.web.ApiPrefixAliasFilter;
 import com.fasterxml.jackson.databind.exc.InvalidFormatException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
@@ -41,7 +42,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<Object> handleApi(ApiException ex, HttpServletRequest request) {
         ProblemDetail pd = Problems.of(ex.getStatus(), ex.getTypeSuffix(), ex.getTitle(), ex.getMessage(),
-                request.getRequestURI());
+                ApiPrefixAliasFilter.originalUri(request));
         if (!ex.getErrors().isEmpty()) {
             pd.setProperty("errors", toMaps(ex.getErrors()));
         }
@@ -53,13 +54,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<Object> handleAccessDenied(AccessDeniedException ex, HttpServletRequest request) {
         return respond(HttpStatus.FORBIDDEN, Problems.of(HttpStatus.FORBIDDEN, "forbidden", "Acesso negado",
-                "Você não tem permissão para acessar este recurso.", request.getRequestURI()));
+                "Você não tem permissão para acessar este recurso.", ApiPrefixAliasFilter.originalUri(request)));
     }
 
     @ExceptionHandler(AuthenticationException.class)
     public ResponseEntity<Object> handleAuthentication(AuthenticationException ex, HttpServletRequest request) {
         return respond(HttpStatus.UNAUTHORIZED, Problems.of(HttpStatus.UNAUTHORIZED, "unauthorized",
-                "Não autenticado", "Token ausente, inválido ou expirado.", request.getRequestURI()));
+                "Não autenticado", "Token ausente, inválido ou expirado.", ApiPrefixAliasFilter.originalUri(request)));
     }
 
     // ---------- integridade do banco (ultima linha de defesa) ----------
@@ -69,7 +70,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         log.warn("Violacao de integridade [requestId={}]: {}", MDC.get("requestId"), ex.getMostSpecificCause().getMessage());
         return respond(HttpStatus.CONFLICT, Problems.of(HttpStatus.CONFLICT, "business-rule",
                 "Regra de negócio violada", "A operação viola uma restrição de integridade dos dados.",
-                request.getRequestURI()));
+                ApiPrefixAliasFilter.originalUri(request)));
     }
 
     // ---------- 500: detail generico, erro real so no log ----------
@@ -81,7 +82,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         String detail = "Erro inesperado. Informe o X-Request-Id" + (requestId != null ? " (" + requestId + ")" : "")
                 + " ao suporte.";
         return respond(HttpStatus.INTERNAL_SERVER_ERROR, Problems.of(HttpStatus.INTERNAL_SERVER_ERROR,
-                "internal-error", "Erro interno", detail, request.getRequestURI()));
+                "internal-error", "Erro interno", detail, ApiPrefixAliasFilter.originalUri(request)));
     }
 
     // ---------- erros padrao do Spring MVC, ajustados ao nosso formato ----------
@@ -163,7 +164,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     private static String path(WebRequest request) {
-        return request instanceof ServletWebRequest swr ? swr.getRequest().getRequestURI() : null;
+        return request instanceof ServletWebRequest swr ? ApiPrefixAliasFilter.originalUri(swr.getRequest()) : null;
     }
 
     private static String suffixFor(int status) {

@@ -189,4 +189,17 @@ class SecurityIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.instance").value("/ServiceHub/v1/services/99999999"));
         mockMvc.perform(get("/ServiceHub/v1/reviews/99999999")).andExpect(status().isNotFound());
     }
+
+    @Test
+    @DisplayName("Contrato: o prefixo /api/v1 (Mapa e bancada) responde igual ao /ServiceHub/v1")
+    void apiV1AliasBehavesLikeServiceHubV1() throws Exception {
+        mockMvc.perform(get("/api/v1/info"))
+                .andExpect(status().isOk());
+        // rota protegida continua exigindo token pelo alias
+        mockMvc.perform(get("/api/v1/users/me"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/v1/auth/me"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.instance").value("/api/v1/auth/me"));
+    }
 }
