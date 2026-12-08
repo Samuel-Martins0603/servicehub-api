@@ -72,7 +72,7 @@ class SecurityIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(get("/ServiceHub/v1/services")).andExpect(status().isOk());
         mockMvc.perform(get("/ServiceHub/v1/info"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("UP"))
+                .andExpect(jsonPath("$.status").value("OK"))
                 .andExpect(jsonPath("$.version").exists())
                 .andExpect(jsonPath("$.message").exists());
         mockMvc.perform(get("/actuator/health")).andExpect(status().isOk());
