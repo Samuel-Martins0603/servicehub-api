@@ -17,11 +17,12 @@ req() {
 expect() { # nome codigo-esperado
   [ "$CODE" = "$2" ] && ok "$1 ($CODE)" || bad "$1" "esperado $2, veio $CODE: $BODY_OUT"
 }
-problem() { # confere ProblemDetail
-  echo "$BODY_OUT" | jq -e '.type and .title and .status' >/dev/null 2>&1 && ok "$1 ProblemDetail" || bad "$1" "nao e ProblemDetail: $BODY_OUT"
+problem() { # confere ProblemDetail e o sufixo do type exigido pela bancada: problem NOME SUFIXO
+  echo "$BODY_OUT" | jq -e --arg s "${2:-}" '.type and .title and .status and (.type|endswith($s))' >/dev/null 2>&1 && ok "$1 ProblemDetail (type ...$2)" || bad "$1" "ProblemDetail invalido: $BODY_OUT"
 }
 
 req GET /info; expect "1 info" 200
+[ "$(echo "$BODY_OUT" | jq -r .status)" = OK ] && ok "1b info.status = OK" || bad "1b" "info.status != OK: $BODY_OUT"
 PROV="prov$RUN@teste.com"; CLI="cli$RUN@teste.com"; PW="Senha1234"
 req POST /auth/register "" "{\"fullName\":\"Prestador Teste\",\"email\":\"$PROV\",\"password\":\"$PW\",\"role\":\"PROVIDER\"}"; expect "2 registro prestador" 201
 req POST /auth/register "" "{\"fullName\":\"Cliente Teste\",\"email\":\"$CLI\",\"password\":\"$PW\",\"role\":\"CLIENT\"}"; expect "3 registro cliente" 201
@@ -35,9 +36,9 @@ req PATCH /service-requests/$OID/status "$PT" '{"status":"IN_PROGRESS"}'; expect
 req PATCH /service-requests/$OID/status "$PT" '{"status":"COMPLETED"}'; expect "10 concluir" 200
 req POST /service-requests/$OID/reviews "$CT" '{"rating":5,"comment":"Excelente"}'; expect "11 avaliar" 201
 req GET /services/$SID/reviews; expect "12 avaliacoes publicas" 200
-req GET /service-requests; expect "13 sem token = 401" 401; problem "13"
-req POST /services "$CT" '{"title":"Nao pode","price":10,"category":"OUTROS"}'; expect "14 cliente publicar = 403" 403; problem "14"
-req PATCH /service-requests/$OID/status "$PT" '{"status":"PENDING"}'; expect "15 COMPLETED->PENDING = 409" 409; problem "15"
+req POST /services "" '{"title":"Teste","price":10,"category":"OUTROS"}'; expect "13 sem token = 401" 401; problem "13" unauthorized
+req POST /services "$CT" '{"title":"Nao pode","price":10,"category":"OUTROS"}'; expect "14 cliente publicar = 403" 403; problem "14" forbidden
+req PATCH /service-requests/$OID/status "$PT" '{"status":"PENDING"}'; expect "15 COMPLETED->PENDING = 409" 409; problem "15" invalid-transition
 
 echo "== $PASS ok / $FAIL falhas =="
 [ "$FAIL" -eq 0 ]

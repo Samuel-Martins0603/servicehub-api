@@ -24,6 +24,6 @@ public class InfoController {
     @GetMapping
     @Operation(summary = "Status e versão da API (público)")
     public InfoResponse info() {
-        return new InfoResponse("UP", version, "ServiceHub API no ar");
+        return new InfoResponse("OK", version, "ServiceHub API no ar");
     }
 }
